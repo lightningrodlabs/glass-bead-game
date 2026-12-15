@@ -5,6 +5,7 @@ import App from './App'
 import GlassBeadGameService from '@src/glassbeadgame.service'
 import { AppContext, AppContextValue } from '@src/contexts'
 import { connect } from '@src/connect'
+import { encodeHashToBase64, EntryHash } from '@holochain/client'
 import '@holochain-open-dev/profiles/dist/elements/profiles-context.js'
 import '@holochain-open-dev/profiles/dist/elements/profile-prompt.js'
 import '@shoelace-style/shoelace/dist/themes/light.css'
@@ -45,12 +46,14 @@ const ProfilePromptGate = (props: {
 function Bootstrap(): JSX.Element {
     const [ctx, setCtx] = useState<AppContextValue | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const [assetGameHash, setAssetGameHash] = useState<EntryHash | undefined>(undefined)
 
     useEffect(() => {
         connect()
-            .then(({ client, weaveClient, profilesClient, mode }) => {
+            .then(({ client, weaveClient, profilesClient, mode, assetGameHash }) => {
                 const service = new GlassBeadGameService(client, ROLE_NAME)
                 const profilesStore = new ProfilesStore(profilesClient)
+                setAssetGameHash(assetGameHash)
                 setCtx({ client, weaveClient, service, profilesStore, mode })
             })
             .catch((e) => {
@@ -64,7 +67,13 @@ function Bootstrap(): JSX.Element {
 
     const tree = (
         <AppContext.Provider value={ctx}>
-            <App />
+            <App
+                initialPath={
+                    assetGameHash
+                        ? `/game/${encodeURIComponent(encodeHashToBase64(assetGameHash))}`
+                        : undefined
+                }
+            />
         </AppContext.Provider>
     )
 
